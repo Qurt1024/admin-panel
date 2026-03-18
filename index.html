@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Nerpa Academy — Admin Panel</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --blue:#29B6F6;--blue-dark:#0288D1;--blue-surface:#E1F5FE;
+    --bg:#F5F9FF;--white:#fff;--border:#E5E7EB;
+    --text:#1A1D2E;--muted:#6B7280;--green:#4CAF50;--red:#F44336;--orange:#FF9800;
+  }
+  body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  header{background:var(--blue-dark);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:18px;font-weight:700;flex:1}
+  .ui-lang-switcher{display:flex;gap:4px}
+  .ui-lang-btn{padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;transition:background .15s}
+  .ui-lang-btn.active{background:rgba(255,255,255,.25)}
+  #config-bar{background:var(--white);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #config-bar input{border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-size:13px;flex:1;min-width:180px}
+  .layout{display:flex;height:calc(100vh - 100px);overflow:hidden}
+  .sidebar{width:270px;border-right:1px solid var(--border);background:var(--white);display:flex;flex-direction:column}
+  .sidebar-header{padding:13px 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  .sidebar-list{flex:1;overflow-y:auto}
+  .sidebar-item{padding:11px 16px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+  .sidebar-item:hover{background:var(--blue-surface)}
+  .sidebar-item.active{background:var(--blue-surface);border-left:3px solid var(--blue)}
+  .sidebar-item .emoji{font-size:20px;width:26px;text-align:center}
+  .sidebar-item .info{flex:1;min-width:0}
+  .sidebar-item .info small{color:var(--muted);font-size:11px}
+  .main{flex:1;overflow-y:auto;padding:20px}
+  .panel{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
+  .panel h2{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .form-row{display:grid;gap:10px;margin-bottom:10px}
+  .form-row.c2{grid-template-columns:1fr 1fr}
+  .form-row.c3{grid-template-columns:1fr 1fr 1fr}
+  label{font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+  input[type=text],input[type=number],textarea,select{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:inherit;background:var(--bg);transition:border-color .2s}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue)}
+  textarea{resize:vertical;min-height:72px}
+  .btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:opacity .15s;white-space:nowrap}
+  .btn:hover{opacity:.82}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-danger{background:var(--red);color:#fff}
+  .btn-ghost{background:transparent;color:var(--blue);border:1px solid var(--blue)}
+  .btn-sm{padding:4px 11px;font-size:12px}
+  .row-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+  .table{width:100%;border-collapse:collapse;font-size:13px}
+  .table th{text-align:left;padding:7px 11px;border-bottom:2px solid var(--border);font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+  .table td{padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:middle}
+  .table tr:last-child td{border-bottom:none}
+  .table tr:hover td{background:var(--blue-surface)}
+  .badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700}
+  .badge-mc{background:#E3F2FD;color:#1565C0}
+  .badge-fi{background:#F3E5F5;color:#7B1FA2}
+  .lang-tabs{display:flex;gap:4px;margin-bottom:10px}
+  .lang-tab{padding:5px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--muted);transition:all .15s}
+  .lang-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .lang-panel{display:none}
+  .lang-panel.active{display:block}
+  .img-upload-area{border:2px dashed var(--border);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:8px;background:var(--bg)}
+  .img-upload-area:hover{border-color:var(--blue)}
+  .img-preview{max-width:100%;max-height:160px;border-radius:8px;margin-top:8px;display:block;margin-left:auto;margin-right:auto}
+  .img-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}
+  .img-row>div:first-child{flex:1}
+  .empty{text-align:center;padding:36px;color:var(--muted)}
+  .loading{color:var(--muted);font-size:13px;padding:18px;text-align:center}
+  .breadcrumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+  .breadcrumb span{color:var(--blue);cursor:pointer}
+  .breadcrumb span:hover{text-decoration:underline}
+  .options-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .opt-row{display:flex;align-items:center;gap:8px}
+  .toast{position:fixed;bottom:22px;right:22px;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:320px}
+  .toast.show{opacity:1}
+  .toast.ok{background:var(--green)}
+  .toast.err{background:var(--red)}
+  .upload-progress{font-size:12px;color:var(--muted);margin-top:4px;display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:24px">🦭</div>
+  <h1 id="h-title">Nerpa Academy — Admin Panel</h1>
+  <div class="ui-lang-switcher">
+    <button class="ui-lang-btn active" onclick="setUiLang('en',this)">EN</button>
+    <button class="ui-lang-btn" onclick="setUiLang('ru',this)">RU</button>
+    <button class="ui-lang-btn" onclick="setUiLang('kz',this)">KZ</button>
+  </div>
+</header>
+
+<div id="config-bar">
+  <div id="lbl-firebase" style="font-size:13px;font-weight:700;white-space:nowrap">Firebase:</div>
+  <input id="cfg-project" placeholder="Project ID"/>
+  <input id="cfg-apikey" placeholder="Web API Key (AIzaSy...)"/>
+  <button class="btn btn-primary" onclick="initFirebase()" id="btn-connect">🔌 Connect</button>
+  <span id="conn-status" style="font-size:13px;color:var(--muted)">Not connected</span>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span id="lbl-subjects">Subjects</span>
+      <button class="btn btn-primary btn-sm" onclick="openAddSubject()" id="btn-add-subject">+ Add</button>
+    </div>
+    <div class="sidebar-list" id="subject-list">
+      <div class="loading" id="lbl-connect-first">Connect to Firebase first</div>
+    </div>
+  </div>
+  <div class="main" id="main-area">
+    <div class="empty">
+      <div style="font-size:44px">🦭</div>
+      <p id="lbl-connect-hint" style="margin-top:10px">Connect to Firebase, then select a subject.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script>
+// ── UI Translations ───────────────────────────────────────────────────────────
+const UI = {
+  en: {
+    title: 'Nerpa Academy — Admin Panel',
+    firebase: 'Firebase:',
+    connect: '🔌 Connect',
+    notConnected: 'Not connected',
+    connectedTo: '✅ Connected to',
+    subjects: 'Subjects',
+    addSubject: '+ Add',
+    connectFirst: 'Connect to Firebase first',
+    connectHint: 'Connect to Firebase, then select a subject.',
+    noSubjectsYet: 'No subjects yet',
+    loading: 'Loading…',
+    editSubject: '✏️ Edit Subject',
+    newSubject: '➕ New Subject',
+    lessons: '📖 Lessons',
+    addLesson: '+ Add Lesson',
+    newLesson: '➕ New Lesson',
+    editLesson: '✏️ Edit Lesson',
+    questions: '❓ Questions',
+    addQuestion: '+ Add Question',
+    newQuestion: '➕ New Question',
+    editQuestion: '✏️ Edit Question',
+    title_lbl: 'Title',
+    emoji_lbl: 'Emoji',
+    order_lbl: 'Order',
+    theory_lbl: 'Theory Text (shown before questions)',
+    type_lbl: 'Type',
+    image_lbl: 'Image (optional)',
+    question_lbl: 'Question Text',
+    answer_lbl: 'Answer Options',
+    correctAnswer_lbl: 'Correct Answer',
+    multipleChoice: 'Multiple Choice',
+    freeInput: 'Free Input',
+    save: '💾 Save',
+    create: '✅ Create',
+    delete: '🗑 Delete',
+    back: '← Back',
+    backToSubject: '← Back to Subject',
+    backToLesson: '← Back to Lesson',
+    cancel: 'Cancel',
+    upload: '📁 Upload',
+    uploading: 'Uploading…',
+    pasteUrl: 'Paste image URL or upload below',
+    noLessons: 'No lessons yet. Add one above.',
+    noQuestions: 'No questions yet. Add one above.',
+    noSubjectsFound: 'No subjects found.',
+    deleteSubjectConfirm: 'Delete this subject and ALL its content?',
+    deleteLessonConfirm: 'Delete this lesson and all its questions?',
+    deleteQuestionConfirm: 'Delete this question?',
+    subjectCreated: 'Subject created!',
+    subjectSaved: 'Subject saved!',
+    subjectDeleted: 'Subject deleted',
+    lessonCreated: 'Lesson created!',
+    lessonSaved: 'Lesson saved!',
+    lessonDeleted: 'Lesson deleted',
+    questionCreated: 'Question created!',
+    questionSaved: 'Question saved!',
+    questionDeleted: 'Question deleted',
+    titleRequired: 'English title is required',
+    fill4Options: 'Fill all 4 options for every language',
+    questionRequired: 'English question is required',
+    answerRequired: 'English answer is required',
+    enterCredentials: 'Enter Project ID and API Key',
+    connFailed: 'Connection failed: ',
+    hasImage: '🖼️', hasTheory: '✅', none: '—',
+    colOrder: '#', colTitle: 'Title (EN)', colTheory: 'Theory',
+    colImage: 'Image', colActions: 'Actions', colType: 'Type', colAnswer: 'Answer',
+    edit: 'Edit', del: 'Delete',
+    shareLessons: 'lessons', shareOrder: 'order',
+  },
+  ru: {
+    title: 'Nerpa Academy — Панель управления',
+    firebase: 'Firebase:',
+    connect: '🔌 Подключить',
+    notConnected: 'Не подключено',
+    connectedTo: '✅ Подключено к',
+    subjects: 'Предметы',
+    addSubject: '+ Добавить',
+    connectFirst: 'Сначала подключитесь к Firebase',
+    connectHint: 'Подключитесь к Firebase, затем выберите предмет.',
+    noSubjectsYet: 'Предметов пока нет',
+    loading: 'Загрузка…',
+    editSubject: '✏️ Редактировать предмет',
+    newSubject: '➕ Новый предмет',
+    lessons: '📖 Уроки',
+    addLesson: '+ Добавить урок',
+    newLesson: '➕ Новый урок',
+    editLesson: '✏️ Редактировать урок',
+    questions: '❓ Вопросы',
+    addQuestion: '+ Добавить вопрос',
+    newQuestion: '➕ Новый вопрос',
+    editQuestion: '✏️ Редактировать вопрос',
+    title_lbl: 'Название',
+    emoji_lbl: 'Эмодзи',
+    order_lbl: 'Порядок',
+    theory_lbl: 'Теория (показывается перед вопросами)',
+    type_lbl: 'Тип',
+    image_lbl: 'Изображение (необязательно)',
+    question_lbl: 'Текст вопроса',
+    answer_lbl: 'Варианты ответа',
+    correctAnswer_lbl: 'Правильный ответ',
+    multipleChoice: 'Выбор ответа',
+    freeInput: 'Свободный ответ',
+    save: '💾 Сохранить',
+    create: '✅ Создать',
+    delete: '🗑 Удалить',
+    back: '← Назад',
+    backToSubject: '← Назад к предмету',
+    backToLesson: '← Назад к уроку',
+    cancel: 'Отмена',
+    upload: '📁 Загрузить',
+    uploading: 'Загрузка…',
+    pasteUrl: 'Вставьте URL или загрузите файл',
+    noLessons: 'Уроков пока нет.',
+    noQuestions: 'Вопросов пока нет.',
+    noSubjectsFound: 'Предметы не найдены.',
+    deleteSubjectConfirm: 'Удалить этот предмет и ВСЕ его содержимое?',
+    deleteLessonConfirm: 'Удалить этот урок и все его вопросы?',
+    deleteQuestionConfirm: 'Удалить этот вопрос?',
+    subjectCreated: 'Предмет создан!',
+    subjectSaved: 'Предмет сохранён!',
+    subjectDeleted: 'Предмет удалён',
+    lessonCreated: 'Урок создан!',
+    lessonSaved: 'Урок сохранён!',
+    lessonDeleted: 'Урок удалён',
+    questionCreated: 'Вопрос создан!',
+    questionSaved: 'Вопрос сохранён!',
+    questionDeleted: 'Вопрос удалён',
+    titleRequired: 'Название на английском обязательно',
+    fill4Options: 'Заполните все 4 варианта для каждого языка',
+    questionRequired: 'Вопрос на английском обязателен',
+    answerRequired: 'Ответ на английском обязателен',
+    enterCredentials: 'Введите Project ID и API Key',
+    connFailed: 'Ошибка подключения: ',
+    hasImage: '🖼️', hasTheory: '✅', none: '—',
+    colOrder: '№', colTitle: 'Название (EN)', colTheory: 'Теория',
+    colImage: 'Изображение', colActions: 'Действия', colType: 'Тип', colAnswer: 'Ответ',
+    edit: 'Изменить', del: 'Удалить',
+    shareLessons: 'уроков', shareOrder: 'порядок',
+  },
+  kz: {
+    title: 'Nerpa Academy — Басқару панелі',
+    firebase: 'Firebase:',
+    connect: '🔌 Қосу',
+    notConnected: 'Қосылмаған',
+    connectedTo: '✅ Қосылды:',
+    subjects: 'Пәндер',
+    addSubject: '+ Қосу',
+    connectFirst: 'Алдымен Firebase-ке қосылыңыз',
+    connectHint: 'Firebase-ке қосылыңыз, содан кейін пән таңдаңыз.',
+    noSubjectsYet: 'Әзірге пәндер жоқ',
+    loading: 'Жүктелуде…',
+    editSubject: '✏️ Пәнді өңдеу',
+    newSubject: '➕ Жаңа пән',
+    lessons: '📖 Сабақтар',
+    addLesson: '+ Сабақ қосу',
+    newLesson: '➕ Жаңа сабақ',
+    editLesson: '✏️ Сабақты өңдеу',
+    questions: '❓ Сұрақтар',
+    addQuestion: '+ Сұрақ қосу',
+    newQuestion: '➕ Жаңа сұрақ',
+    editQuestion: '✏️ Сұрақты өңдеу',
+    title_lbl: 'Атауы',
+    emoji_lbl: 'Эмодзи',
+    order_lbl: 'Ретті',
+    theory_lbl: 'Теория (сұрақтардан бұрын көрсетіледі)',
+    type_lbl: 'Түрі',
+    image_lbl: 'Сурет (міндетті емес)',
+    question_lbl: 'Сұрақ мәтіні',
+    answer_lbl: 'Жауап нұсқалары',
+    correctAnswer_lbl: 'Дұрыс жауап',
+    multipleChoice: 'Жауапты таңдау',
+    freeInput: 'Еркін жауап',
+    save: '💾 Сақтау',
+    create: '✅ Жасау',
+    delete: '🗑 Жою',
+    back: '← Артқа',
+    backToSubject: '← Пәнге оралу',
+    backToLesson: '← Сабаққа оралу',
+    cancel: 'Болдырмау',
+    upload: '📁 Жүктеу',
+    uploading: 'Жүктелуде…',
+    pasteUrl: 'URL енгізіңіз немесе файл жүктеңіз',
+    noLessons: 'Сабақтар жоқ.',
+    noQuestions: 'Сұрақтар жоқ.',
+    noSubjectsFound: 'Пәндер табылмады.',
+    deleteSubjectConfirm: 'Бұл пәнді және барлық мазмұнын жою керек пе?',
+    deleteLessonConfirm: 'Бұл сабақты және барлық сұрақтарын жою керек пе?',
+    deleteQuestionConfirm: 'Бұл сұрақты жою керек пе?',
+    subjectCreated: 'Пән жасалды!',
+    subjectSaved: 'Пән сақталды!',
+    subjectDeleted: 'Пән жойылды',
+    lessonCreated: 'Сабақ жасалды!',
+    lessonSaved: 'Сабақ сақталды!',
+    lessonDeleted: 'Сабақ жойылды',
+    questionCreated: 'Сұрақ жасалды!',
+    questionSaved: 'Сұрақ сақталды!',
+    questionDeleted: 'Сұрақ жойылды',
+    titleRequired: 'Ағылшын тіліндегі атауы міндетті',
+    fill4Options: 'Әрбір тіл үшін 4 нұсқаны толтырыңыз',
+    questionRequired: 'Ағылшын тіліндегі сұрақ міндетті',
+    answerRequired: 'Ағылшын тіліндегі жауап міндетті',
+    enterCredentials: 'Project ID мен API Key енгізіңіз',
+    connFailed: 'Қосылу қатесі: ',
+    hasImage: '🖼️', hasTheory: '✅', none: '—',
+    colOrder: '№', colTitle: 'Атауы (EN)', colTheory: 'Теория',
+    colImage: 'Сурет', colActions: 'Әрекеттер', colType: 'Түрі', colAnswer: 'Жауап',
+    edit: 'Өңдеу', del: 'Жою',
+    shareLessons: 'сабақ', shareOrder: 'ретті',
+  }
+};
+
+const LANGS = ['en','ru','kz'];
+const LANG_LABELS = {en:'🇬🇧 EN', ru:'🇷🇺 RU', kz:'🇰🇿 KZ'};
+let uiLang = 'en';
+let t = UI.en; // active translations shortcut
+let db = null, storage = null, selectedSubjectId = null;
+
+function setUiLang(lang, btn) {
+  uiLang = lang;
+  t = UI[lang];
+  document.querySelectorAll('.ui-lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('h-title').textContent = t.title;
+  document.getElementById('lbl-firebase').textContent = t.firebase;
+  document.getElementById('btn-connect').textContent = t.connect;
+  document.getElementById('lbl-subjects').textContent = t.subjects;
+  document.getElementById('btn-add-subject').textContent = t.addSubject;
+  const status = document.getElementById('conn-status');
+  if (!db) status.textContent = t.notConnected;
+  // Reload the current view so all labels refresh
+  if (db) loadSubjects();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function toast(msg, type='ok'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className=`toast show ${type}`;
+  setTimeout(()=>el.className='toast',3000);
+}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function langTabsHTML(prefix, fields){
+  const tabs=LANGS.map(l=>`<div class="lang-tab ${l==='en'?'active':''}" onclick="switchLang('${prefix}','${l}')">${LANG_LABELS[l]}</div>`).join('');
+  const panels=LANGS.map(l=>{
+    const rows=fields.map(f=>{
+      if(f.type==='textarea')
+        return `<div style="margin-bottom:8px"><label>${f.label}</label><textarea id="${prefix}-${f.key}-${l}" placeholder="${f.placeholder??''}">${esc(f.values?.[l]??'')}</textarea></div>`;
+      if(f.type==='options'){
+        const opts=(f.values?.[l])||['','','',''];
+        return `<div style="margin-bottom:8px"><label>${t.answer_lbl}</label><div class="options-grid">
+          ${[0,1,2,3].map(i=>`
+            <div class="opt-row">
+              <input type="radio" name="${prefix}-correct-${l}" value="${i}" ${(f.correct?.[l]&&f.correct[l]===opts[i])||(!f.correct?.[l]&&i===0)?'checked':''}/>
+              <input type="text" id="${prefix}-opt-${l}-${i}" value="${esc(opts[i])}" placeholder="Option ${i+1}"/>
+            </div>`).join('')}
+        </div></div>`;
+      }
+      return `<div style="margin-bottom:8px"><label>${f.label}</label><input type="text" id="${prefix}-${f.key}-${l}" value="${esc(f.values?.[l]??'')}" placeholder="${f.placeholder??''}"/></div>`;
+    }).join('');
+    return `<div class="lang-panel ${l==='en'?'active':''}" id="${prefix}-panel-${l}">${rows}</div>`;
+  }).join('');
+  return `<div class="lang-tabs" id="${prefix}-tabs">${tabs}</div>${panels}`;
+}
+
+function switchLang(prefix, lang){
+  document.querySelectorAll(`#${prefix}-tabs .lang-tab`).forEach((tab,i)=>tab.classList.toggle('active',LANGS[i]===lang));
+  LANGS.forEach(l=>document.getElementById(`${prefix}-panel-${l}`)?.classList.toggle('active',l===lang));
+}
+
+function collectLangValues(prefix,key){
+  const out={};
+  LANGS.forEach(l=>{const el=document.getElementById(`${prefix}-${key}-${l}`);if(el)out[l]=el.value.trim();});
+  return out;
+}
+
+function collectOptions(prefix){
+  const opts={},correct={};
+  LANGS.forEach(l=>{
+    const o=[0,1,2,3].map(i=>document.getElementById(`${prefix}-opt-${l}-${i}`)?.value.trim()||'');
+    opts[l]=o;
+    const checked=document.querySelector(`input[name="${prefix}-correct-${l}"]:checked`);
+    correct[l]=o[parseInt(checked?.value??'0')]||'';
+  });
+  return {opts,correct};
+}
+
+// ── Image upload ──────────────────────────────────────────────────────────────
+async function uploadImage(file,path,progressId){
+  if(!storage){toast('Storage not available','err');return null;}
+  const prog=document.getElementById(progressId);
+  if(prog){prog.style.display='block';prog.textContent=t.uploading;}
+  try{
+    const ref=storage.ref(path+'/'+Date.now()+'_'+file.name);
+    const snap=await ref.put(file);
+    const url=await snap.ref.getDownloadURL();
+    if(prog)prog.style.display='none';
+    return url;
+  }catch(e){
+    if(prog)prog.style.display='none';
+    toast('Upload failed: '+e.message,'err');
+    return null;
+  }
+}
+
+function imageFieldHTML(prefix,existingUrl=''){
+  return `<div>
+    <label>${t.image_lbl}</label>
+    <div class="img-row">
+      <div><input type="text" id="${prefix}-img-url" value="${esc(existingUrl)}" placeholder="${t.pasteUrl}"/></div>
+      <div><label class="btn btn-ghost btn-sm" style="cursor:pointer">${t.upload}
+        <input type="file" id="${prefix}-img-file" accept="image/*" style="display:none" onchange="previewImage('${prefix}')"/>
+      </label></div>
+    </div>
+    <div id="${prefix}-img-preview-wrap">${existingUrl?`<img class="img-preview" src="${esc(existingUrl)}"/>`:''}</div>
+    <div class="upload-progress" id="${prefix}-img-progress">${t.uploading}</div>
+  </div>`;
+}
+
+function previewImage(prefix){
+  const file=document.getElementById(`${prefix}-img-file`)?.files[0];
+  if(!file)return;
+  document.getElementById(`${prefix}-img-url`).value='';
+  document.getElementById(`${prefix}-img-preview-wrap`).innerHTML=`<img class="img-preview" src="${URL.createObjectURL(file)}"/>`;
+}
+
+async function resolveImageUrl(prefix,storagePath){
+  const file=document.getElementById(`${prefix}-img-file`)?.files[0];
+  if(file)return await uploadImage(file,storagePath,`${prefix}-img-progress`);
+  return document.getElementById(`${prefix}-img-url`)?.value.trim()||null;
+}
+
+// ── Firebase init ─────────────────────────────────────────────────────────────
+function initFirebase(){
+  const projectId=document.getElementById('cfg-project').value.trim();
+  const apiKey=document.getElementById('cfg-apikey').value.trim();
+  if(!projectId||!apiKey){toast(t.enterCredentials,'err');return;}
+  try{
+    firebase.apps.forEach(a=>a.delete());
+    const app=firebase.initializeApp({apiKey,projectId,authDomain:projectId+'.firebaseapp.com',storageBucket:projectId+'.appspot.com'});
+    db=firebase.firestore(app);
+    storage=firebase.storage(app);
+    document.getElementById('conn-status').textContent=`${t.connectedTo} ${projectId}`;
+    document.getElementById('conn-status').style.color='var(--green)';
+    loadSubjects();
+    toast(t.connectedTo.replace('✅ ','')+'!');
+  }catch(e){toast(t.connFailed+e.message,'err');}
+}
+
+// ── Subjects ──────────────────────────────────────────────────────────────────
+async function loadSubjects(){
+  if(!db)return;
+  const list=document.getElementById('subject-list');
+  list.innerHTML=`<div class="loading">${t.loading}</div>`;
+  const snap=await db.collection('subjects').orderBy('order').get();
+  list.innerHTML='';
+  if(snap.empty){list.innerHTML=`<div class="loading">${t.noSubjectsYet}</div>`;return;}
+  snap.forEach(d=>{
+    const s=d.data();
+    // Show title in the current UI language if available, else fall back to EN
+    const title = s.titles?.[uiLang] || s.titles?.en || s.title || '—';
+    const item=document.createElement('div');
+    item.className='sidebar-item'+(d.id===selectedSubjectId?' active':'');
+    item.dataset.id=d.id;
+    item.innerHTML=`<span class="emoji">${s.emoji||'📚'}</span>
+      <div class="info"><div>${esc(title)}</div>
+      <small>${s.lessonCount||0} ${t.shareLessons} · ${t.shareOrder} ${s.order||0}</small></div>`;
+    item.onclick=()=>selectSubject(d.id,s);
+    list.appendChild(item);
+  });
+}
+
+function selectSubject(id,data){
+  selectedSubjectId=id;
+  document.querySelectorAll('.sidebar-item').forEach(el=>el.classList.toggle('active',el.dataset.id===id));
+  renderSubjectView(id,data);
+}
+
+function renderSubjectView(id,data){
+  const titles=data.titles||{en:data.title||'',ru:'',kz:''};
+  const displayTitle=titles[uiLang]||titles.en||data.title||'—';
+  document.getElementById('main-area').innerHTML=`
+    <div class="breadcrumb">Subjects › <b>${esc(displayTitle)}</b></div>
+    <div class="panel">
+      <h2>${t.editSubject}</h2>
+      <div class="form-row c2" style="margin-bottom:12px">
+        <div><label>${t.emoji_lbl}</label><input id="s-emoji" value="${esc(data.emoji||'📚')}" style="font-size:20px;text-align:center"/></div>
+        <div><label>${t.order_lbl}</label><input type="number" id="s-order" value="${data.order||0}"/></div>
+      </div>
+      ${langTabsHTML('st',[{key:'title',label:t.title_lbl,values:titles}])}
+      <div class="row-actions">
+        <button class="btn btn-danger" onclick="deleteSubject('${id}')">${t.delete} Subject</button>
+        <button class="btn btn-primary" onclick="saveSubject('${id}')">${t.save}</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>${t.lessons} <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="openAddLesson('${id}')">${t.addLesson}</button></h2>
+      <div id="lessons-area"><div class="loading">${t.loading}</div></div>
+    </div>`;
+  loadLessons(id);
+}
+
+function openAddSubject(){
+  document.getElementById('main-area').innerHTML=`
+    <div class="panel">
+      <h2>${t.newSubject}</h2>
+      <div class="form-row c2" style="margin-bottom:12px">
+        <div><label>${t.emoji_lbl}</label><input id="ns-emoji" placeholder="📚" style="font-size:20px;text-align:center"/></div>
+        <div><label>${t.order_lbl}</label><input type="number" id="ns-order" value="1"/></div>
+      </div>
+      ${langTabsHTML('nst',[{key:'title',label:t.title_lbl,placeholder:'Mathematics / Математика / Математика'}])}
+      <div class="row-actions"><button class="btn btn-primary" onclick="addSubject()">${t.create} Subject</button></div>
+    </div>`;
+}
+
+async function addSubject(){
+  if(!db)return;
+  const titles=collectLangValues('nst','title');
+  const emoji=document.getElementById('ns-emoji').value.trim()||'📚';
+  const order=parseInt(document.getElementById('ns-order').value)||0;
+  if(!titles.en){toast(t.titleRequired,'err');return;}
+  await db.collection('subjects').add({title:titles.en,titles,emoji,order,lessonCount:0,colorHex:'#29B6F6'});
+  toast(t.subjectCreated);loadSubjects();
+}
+
+async function saveSubject(id){
+  const titles=collectLangValues('st','title');
+  const emoji=document.getElementById('s-emoji').value.trim();
+  const order=parseInt(document.getElementById('s-order').value)||0;
+  if(!titles.en){toast(t.titleRequired,'err');return;}
+  await db.collection('subjects').doc(id).update({title:titles.en,titles,emoji,order});
+  toast(t.subjectSaved);loadSubjects();
+}
+
+async function deleteSubject(id){
+  if(!confirm(t.deleteSubjectConfirm))return;
+  await db.collection('subjects').doc(id).delete();
+  toast(t.subjectDeleted);selectedSubjectId=null;
+  document.getElementById('main-area').innerHTML=`<div class="empty"><p>${t.subjectDeleted}.</p></div>`;
+  loadSubjects();
+}
+
+// ── Lessons ───────────────────────────────────────────────────────────────────
+async function loadLessons(subjectId){
+  const area=document.getElementById('lessons-area');if(!area)return;
+  const snap=await db.collection('subjects').doc(subjectId).collection('lessons').orderBy('order').get();
+  if(snap.empty){area.innerHTML=`<div class="empty">${t.noLessons}</div>`;return;}
+  let html=`<table class="table"><thead><tr><th>${t.colOrder}</th><th>${t.colTitle}</th><th>${t.colTheory}</th><th>${t.colImage}</th><th>${t.colActions}</th></tr></thead><tbody>`;
+  snap.forEach(d=>{
+    const l=d.data();
+    const title=l.titles?.[uiLang]||l.titles?.en||l.title||'—';
+    html+=`<tr><td>${l.order}</td><td>${esc(title)}</td>
+      <td>${l.hasTheory?t.hasTheory:t.none}</td>
+      <td>${l.imageUrl?t.hasImage:t.none}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openLesson('${subjectId}','${d.id}')">${t.edit}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteLesson('${subjectId}','${d.id}')">${t.del}</button></td></tr>`;
+  });
+  area.innerHTML=html+'</tbody></table>';
+}
+
+function openAddLesson(subjectId){
+  document.getElementById('main-area').innerHTML=`
+    <div class="breadcrumb"><span onclick="backToSubject()">${t.back}</span></div>
+    <div class="panel">
+      <h2>${t.newLesson}</h2>
+      <div class="form-row c2" style="margin-bottom:12px">
+        <div><label>${t.order_lbl}</label><input type="number" id="nl-order" value="1"/></div>
+      </div>
+      ${langTabsHTML('nl',[
+        {key:'title',label:t.title_lbl,placeholder:'What is a Computer?'},
+        {key:'theory',type:'textarea',label:t.theory_lbl}
+      ])}
+      ${imageFieldHTML('nl')}
+      <div class="row-actions"><button class="btn btn-primary" onclick="addLesson('${subjectId}')">${t.create}</button></div>
+    </div>`;
+}
+
+async function addLesson(subjectId){
+  const order=parseInt(document.getElementById('nl-order').value)||1;
+  const titles=collectLangValues('nl','title');
+  const theoryTexts=collectLangValues('nl','theory');
+  if(!titles.en){toast(t.titleRequired,'err');return;}
+  const imageUrl=await resolveImageUrl('nl',`subjects/${subjectId}/lessons`);
+  const hasTheory=Object.values(theoryTexts).some(v=>!!v);
+  const ref=await db.collection('subjects').doc(subjectId).collection('lessons').add({
+    title:titles.en,titles,theoryText:theoryTexts.en||null,theoryTexts,hasTheory,imageUrl:imageUrl||null,order,subjectId
+  });
+  const snap=await db.collection('subjects').doc(subjectId).collection('lessons').get();
+  await db.collection('subjects').doc(subjectId).update({lessonCount:snap.size});
+  toast(t.lessonCreated);openLesson(subjectId,ref.id);
+}
+
+async function openLesson(subjectId,lessonId){
+  const d=await db.collection('subjects').doc(subjectId).collection('lessons').doc(lessonId).get();
+  const l=d.data();
+  const titles=l.titles||{en:l.title||'',ru:'',kz:''};
+  const theoryTexts=l.theoryTexts||{en:l.theoryText||'',ru:'',kz:''};
+  const displayTitle=titles[uiLang]||titles.en||l.title||'—';
+  document.getElementById('main-area').innerHTML=`
+    <div class="breadcrumb"><span onclick="backToSubject()">${t.backToSubject}</span> › ${esc(displayTitle)}</div>
+    <div class="panel">
+      <h2>${t.editLesson}</h2>
+      <div class="form-row c2" style="margin-bottom:12px">
+        <div><label>${t.order_lbl}</label><input type="number" id="el-order" value="${l.order}"/></div>
+      </div>
+      ${langTabsHTML('el',[
+        {key:'title',label:t.title_lbl,values:titles},
+        {key:'theory',type:'textarea',label:t.theory_lbl,values:theoryTexts}
+      ])}
+      ${imageFieldHTML('el',l.imageUrl||'')}
+      <div class="row-actions">
+        <button class="btn btn-danger" onclick="deleteLesson('${subjectId}','${lessonId}')">${t.delete}</button>
+        <button class="btn btn-primary" onclick="saveLesson('${subjectId}','${lessonId}')">${t.save}</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>${t.questions} <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="openAddQuestion('${subjectId}','${lessonId}')">${t.addQuestion}</button></h2>
+      <div id="questions-area"><div class="loading">${t.loading}</div></div>
+    </div>`;
+  loadQuestions(subjectId,lessonId);
+}
+
+async function saveLesson(subjectId,lessonId){
+  const order=parseInt(document.getElementById('el-order').value)||1;
+  const titles=collectLangValues('el','title');
+  const theoryTexts=collectLangValues('el','theory');
+  if(!titles.en){toast(t.titleRequired,'err');return;}
+  const imageUrl=await resolveImageUrl('el',`subjects/${subjectId}/lessons`);
+  const hasTheory=Object.values(theoryTexts).some(v=>!!v);
+  await db.collection('subjects').doc(subjectId).collection('lessons').doc(lessonId).update({
+    title:titles.en,titles,theoryText:theoryTexts.en||null,theoryTexts,hasTheory,imageUrl:imageUrl||null,order
+  });
+  toast(t.lessonSaved);
+}
+
+async function deleteLesson(subjectId,lessonId){
+  if(!confirm(t.deleteLessonConfirm))return;
+  await db.collection('subjects').doc(subjectId).collection('lessons').doc(lessonId).delete();
+  const snap=await db.collection('subjects').doc(subjectId).collection('lessons').get();
+  await db.collection('subjects').doc(subjectId).update({lessonCount:snap.size});
+  toast(t.lessonDeleted);backToSubject();
+}
+
+async function backToSubject(){
+  if(!selectedSubjectId)return;
+  const d=await db.collection('subjects').doc(selectedSubjectId).get();
+  renderSubjectView(selectedSubjectId,d.data());
+}
+
+// ── Questions ─────────────────────────────────────────────────────────────────
+async function loadQuestions(subjectId,lessonId){
+  const area=document.getElementById('questions-area');if(!area)return;
+  const snap=await db.collection('subjects').doc(subjectId)
+    .collection('lessons').doc(lessonId).collection('questions').orderBy('order').get();
+  if(snap.empty){area.innerHTML=`<div class="empty">${t.noQuestions}</div>`;return;}
+  let html=`<table class="table"><thead><tr><th>${t.colOrder}</th><th>${t.colTitle}</th><th>${t.colType}</th><th>${t.colImage}</th><th>${t.colActions}</th></tr></thead><tbody>`;
+  snap.forEach(d=>{
+    const q=d.data();
+    const text=q.questionTexts?.[uiLang]||q.questionTexts?.en||q.questionText||'—';
+    const badge=q.type==='freeInput'
+      ?`<span class="badge badge-fi">${t.freeInput}</span>`
+      :`<span class="badge badge-mc">${t.multipleChoice}</span>`;
+    html+=`<tr><td>${q.order}</td><td>${esc(text)}</td><td>${badge}</td>
+      <td>${q.imageUrl?t.hasImage:t.none}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="editQuestion('${subjectId}','${lessonId}','${d.id}')">${t.edit}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteQuestion('${subjectId}','${lessonId}','${d.id}')">${t.del}</button></td></tr>`;
+  });
+  area.innerHTML=html+'</tbody></table>';
+}
+
+function openAddQuestion(subjectId,lessonId){showQuestionForm(subjectId,lessonId,null,null);}
+
+async function editQuestion(subjectId,lessonId,questionId){
+  const d=await db.collection('subjects').doc(subjectId)
+    .collection('lessons').doc(lessonId).collection('questions').doc(questionId).get();
+  showQuestionForm(subjectId,lessonId,questionId,d.data());
+}
+
+function showQuestionForm(subjectId,lessonId,questionId,data){
+  const isFree=data?.type==='freeInput';
+  const isEdit=!!questionId;
+  const qTexts=data?.questionTexts||{en:data?.questionText||'',ru:'',kz:''};
+  const optSets=data?.optionSets||{en:data?.options||['','','',''],ru:['','','',''],kz:['','','','']};
+  const correctMap=data?.correctAnswers||{en:data?.correctAnswer||'',ru:'',kz:''};
+  const fiAnswers=data?.correctAnswers||{en:data?.correctAnswer||'',ru:'',kz:''};
+
+  document.getElementById('main-area').innerHTML=`
+    <div class="breadcrumb"><span onclick="openLesson('${subjectId}','${lessonId}')">${t.backToLesson}</span></div>
+    <div class="panel">
+      <h2>${isEdit?t.editQuestion:t.newQuestion}</h2>
+      <div class="form-row c2" style="margin-bottom:12px">
+        <div><label>${t.type_lbl}</label>
+          <select id="q-type" onchange="toggleQType()">
+            <option value="multipleChoice" ${!isFree?'selected':''}>${t.multipleChoice}</option>
+            <option value="freeInput" ${isFree?'selected':''}>${t.freeInput}</option>
+          </select>
+        </div>
+        <div><label>${t.order_lbl}</label><input type="number" id="q-order" value="${data?.order||1}"/></div>
+      </div>
+      <div id="mc-section" style="${isFree?'display:none':''}">
+        ${langTabsHTML('qmc',[
+          {key:'questionText',label:t.question_lbl,type:'textarea',values:qTexts},
+          {key:'options',type:'options',values:optSets,correct:correctMap}
+        ])}
+      </div>
+      <div id="fi-section" style="${isFree?'':'display:none'}">
+        ${langTabsHTML('qfi',[
+          {key:'questionText',label:t.question_lbl,type:'textarea',values:qTexts},
+          {key:'correctAnswer',label:t.correctAnswer_lbl,values:fiAnswers}
+        ])}
+      </div>
+      ${imageFieldHTML('qi',data?.imageUrl||'')}
+      <div class="row-actions">
+        ${isEdit?`<button class="btn btn-danger" onclick="deleteQuestion('${subjectId}','${lessonId}','${questionId}')">${t.delete}</button>`:''}
+        <button class="btn btn-primary" onclick="saveQuestion('${subjectId}','${lessonId}','${questionId||''}')">
+          ${isEdit?t.save:t.create}
+        </button>
+      </div>
+    </div>`;
+}
+
+function toggleQType(){
+  const isFree=document.getElementById('q-type').value==='freeInput';
+  document.getElementById('mc-section').style.display=isFree?'none':'';
+  document.getElementById('fi-section').style.display=isFree?'':'none';
+}
+
+async function saveQuestion(subjectId,lessonId,questionId){
+  const type=document.getElementById('q-type').value;
+  const order=parseInt(document.getElementById('q-order').value)||1;
+  const imageUrl=await resolveImageUrl('qi',`subjects/${subjectId}/lessons/${lessonId}/questions`);
+  let data;
+  if(type==='multipleChoice'){
+    const qTexts=collectLangValues('qmc','questionText');
+    if(!qTexts.en){toast(t.questionRequired,'err');return;}
+    const {opts,correct}=collectOptions('qmc');
+    if(LANGS.some(l=>opts[l].some(o=>!o))){toast(t.fill4Options,'err');return;}
+    data={type,questionText:qTexts.en,questionTexts:qTexts,options:opts.en,optionSets:opts,correctAnswer:correct.en,correctAnswers:correct,order,imageUrl:imageUrl||null,lessonId};
+  }else{
+    const qTexts=collectLangValues('qfi','questionText');
+    const answers=collectLangValues('qfi','correctAnswer');
+    if(!qTexts.en){toast(t.questionRequired,'err');return;}
+    if(!answers.en){toast(t.answerRequired,'err');return;}
+    data={type,questionText:qTexts.en,questionTexts:qTexts,options:[],optionSets:{en:[],ru:[],kz:[]},correctAnswer:answers.en,correctAnswers:answers,order,imageUrl:imageUrl||null,lessonId};
+  }
+  const collRef=db.collection('subjects').doc(subjectId).collection('lessons').doc(lessonId).collection('questions');
+  if(questionId){await collRef.doc(questionId).update(data);toast(t.questionSaved);}
+  else{await collRef.add(data);toast(t.questionCreated);}
+  openLesson(subjectId,lessonId);
+}
+
+async function deleteQuestion(subjectId,lessonId,questionId){
+  if(!confirm(t.deleteQuestionConfirm))return;
+  await db.collection('subjects').doc(subjectId)
+    .collection('lessons').doc(lessonId).collection('questions').doc(questionId).delete();
+  toast(t.questionDeleted);openLesson(subjectId,lessonId);
+}
+</script>
+</body>
+</html>
