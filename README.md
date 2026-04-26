@@ -1,4 +1,4 @@
-## Admin Panel — `admin_panel/index.html`
+## Admin Panel for the Nerpa Academy app
 
 Open in any browser (Chrome recommended). No server needed.
 
